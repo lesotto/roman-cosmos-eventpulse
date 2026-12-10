@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>EventPulse Cosmos · Roman First Light</title>
+<meta name="description" content="Interactive EventPulse guide to NASA's Nancy Grace Roman Space Telescope first images: the Milky Way core, Carina, Orion, the LMC, Fornax A, Abell 3128 and Beta Carinae, with a 3D galaxy, solar system and an AI guide." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- LEFT PANEL -->
+  <aside class="left" id="left">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="22" height="22"><circle cx="16" cy="16" r="4" fill="currentColor"/><ellipse cx="16" cy="16" rx="13" ry="5" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(-25 16 16)"/></svg><span class="live-dot"></span></div>
+      <div>
+        <div class="brand-title" id="brandTitle">ROMAN <span>FIRST LIGHT</span></div>
+        <div class="brand-sub">EVENTPULSE COSMOS · SKY MAP</div>
+      </div>
+      <button class="icon-btn only-mobile" id="closeLeft" aria-label="Close panel">✕</button>
+    </div>
+    <label class="select-wrap">
+      <span class="sr">Choose a destination</span>
+      <select id="objSelect"></select>
+    </label>
+
+    <section class="sec">
+      <h3><svg viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>OBJECT STATS</h3>
+      <div class="stats" id="stats"></div>
+      <div class="place" id="place"></div>
+      <div class="stat-note" id="statNote"></div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><h3><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>LIVE FEED <em>(NASA · CACHED)</em></h3></div>
+      <div class="seg" id="feedTabs"><button class="on" data-f="all">All</button><button data-f="news">News</button><button data-f="photo">Photos</button><button data-f="stat">Stats</button></div>
+      <div class="feed" id="feed"></div>
+      <div class="about"><div class="about-ic"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/></svg></div><div><div class="about-h">ABOUT THIS VIEW</div><p id="about"></p><a id="aboutLink" target="_blank" rel="noopener">Read the NASA release →</a></div></div>
+      <div class="updated">Images: NASA / Roman Space Telescope · Released Dec 7, 2026</div>
+    </section>
+
+    <section class="sec">
+      <h3><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zm-9 9l9 5 9-5m-18 4l9 5 9-5"/></svg>MAP LAYERS</h3>
+      <div class="layers" id="layers"></div>
+    </section>
+  </aside>
+
+  <!-- CENTER -->
+  <main class="center" id="center">
+    <div class="mode-toggle" role="tablist">
+      <button class="on" data-mode="map" id="modeMap"><svg viewBox="0 0 24 24"><path d="M9 4l6 2 5-2v16l-5 2-6-2-5 2V6z M9 4v16 M15 6v16"/></svg>Map</button>
+      <button data-mode="3d" id="mode3d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg>3D</button>
+    </div>
+    <div class="scene-tabs" id="sceneTabs" hidden>
+      <button data-scene="solar">Solar System</button><button data-scene="galaxy">Galaxy</button><button data-scene="universe">Universe</button>
+    </div>
+    <div class="zoom">
+      <button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zReset" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M12 3l4 7H8zM12 21l-4-7h8z"/></svg></button>
+    </div>
+
+    <div class="viewer" id="viewer">
+      <div class="stage" id="stage"><img id="stageImg" alt="" draggable="false" /><div class="pins" id="pins"></div></div>
+      <div class="loading" id="loading"><div class="spin"></div><span>Loading Roman image…</span></div>
+    </div>
+    <div class="three" id="three" hidden><canvas id="threeCanvas"></canvas><div class="labels3d" id="labels3d"></div><div class="legend3d" id="legend3d"></div></div>
+
+    <div class="poi" id="poi" hidden>
+      <button class="poi-x" id="poiClose" aria-label="Close">✕</button>
+      <img id="poiImg" alt="" hidden />
+      <div class="poi-cat" id="poiCat"></div>
+      <h4 id="poiTitle"></h4>
+      <p id="poiDesc"></p>
+      <div class="poi-actions"><button class="btn-red" id="poiAsk">Ask Nova about this</button><button class="btn-ghost" id="poiNext">Next stop →</button></div>
+    </div>
+
+    <div class="credit">NASA · Roman Space Telescope</div>
+    <button class="fab fab-left only-mobile" id="openLeft" aria-label="Layers and stats"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5zm-9 9l9 5 9-5m-18 4l9 5 9-5"/></svg></button>
+    <button class="fab fab-right only-mobile" id="openRight" aria-label="Open guide chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg></button>
+  </main>
+
+  <!-- RIGHT PANEL -->
+  <aside class="right" id="right">
+    <nav class="tabs" id="rtabs">
+      <button class="on" data-tab="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>Chat</button>
+      <button data-tab="guide"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Guide</button>
+      <button data-tab="talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>Talk</button>
+      <button data-tab="roman"><svg viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>Roman</button>
+      <button class="icon-btn only-mobile" id="closeRight" aria-label="Close">✕</button>
+    </nav>
+
+    <section class="pane on" id="pane-chat">
+      <div class="msgs" id="msgs"></div>
+      <div class="engine-pill" id="enginePill"><button id="openSettings" aria-label="AI engine settings"><span class="dot"></span><span id="engineLabel">Auto · grounded</span><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 15l6-6 6 6"/></svg></button></div>
+      <div class="try"><div class="try-h">Try asking:</div><div class="chips" id="chips"></div></div>
+      <form class="composer" id="composer">
+        <input id="q" autocomplete="off" placeholder="Ask anything about the cosmos…" />
+        <button type="button" class="mic" id="micBtn" aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+        <button type="submit" class="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z"/></svg></button>
+      </form>
+    </section>
+
+    <section class="pane" id="pane-guide">
+      <div class="guide-hero"><img src="assets/img/carina-thumb.jpg" alt="" /><div><div class="kicker">NARRATED TOUR</div><h4>Seven images. One new way to see the sky.</h4><p>Nova flies you to every hotspot across all seven Roman first images.</p></div></div>
+      <div class="guide-ctrl"><button class="btn-red" id="tourStart">Start the tour</button><label class="tog"><input type="checkbox" id="tourVoice" checked /><span></span>Narration</label></div>
+      <ol class="stops" id="stops"></ol>
+    </section>
+
+    <section class="pane" id="pane-talk">
+      <div class="talk">
+        <button class="orb" id="orb" aria-label="Hold a conversation"><span></span></button>
+        <div class="talk-state" id="talkState">Tap the orb and ask Nova a question</div>
+        <div class="talk-said" id="talkSaid"></div>
+        <div class="talk-ans" id="talkAns"></div>
+        <div class="talk-note" id="talkNote">Uses your browser's speech recognition. Chrome and Edge work best.</div>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-roman">
+      <div class="roman-hero"><img src="assets/img/milkyway-thumb.jpg" alt="" /><div class="rh-t"><div class="kicker">MISSION</div><h4>Nancy Grace Roman Space Telescope</h4></div></div>
+      <div class="mgrid" id="mgrid"></div>
+      <h5 class="sub">SURVEYS AHEAD</h5>
+      <div class="surveys" id="surveys"></div>
+      <a class="btn-ghost wide" href="https://science.nasa.gov/mission/roman-space-telescope/first-images/" target="_blank" rel="noopener">Open NASA's first-images gallery →</a>
+      <h5 class="sub">AI STACK</h5>
+      <div class="stack">
+        <div><b>Gemini</b><span>Default model via Vercel env</span></div>
+        <div><b>Claude · GPT · Grok</b><span>Fallback providers, auto-routed</span></div>
+        <div><b>Grounding</b><span>178 NASA passages, cited per answer</span></div>
+        <div><b>Offline</b><span>Extractive mode when no key is set</span></div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<!-- settings modal -->
+<div class="modal" id="settings" hidden>
+  <div class="card">
+    <div class="card-h"><h4>AI engine</h4><button class="icon-btn" id="closeSettings" aria-label="Close">✕</button></div>
+    <p class="muted">Nova answers from NASA's Roman release text. Pick how it reaches a model.</p>
+    <div class="radio" id="modeRadio">
+      <label><input type="radio" name="mode" value="auto" checked /><span><b>Auto</b> Server LLM, then your Gemini key, then offline</span></label>
+      <label><input type="radio" name="mode" value="server" /><span><b>Server</b> Vercel /api/chat (Gemini, Claude, GPT or Grok keys in env)</span></label>
+      <label><input type="radio" name="mode" value="browser" /><span><b>Gemini in browser</b> Uses the key below, stored only on this device</span></label>
+      <label><input type="radio" name="mode" value="offline" /><span><b>Offline</b> Quotes NASA text only, no model call</span></label>
+    </div>
+    <label class="field">Server provider preference
+      <select id="serverProvider"><option value="auto">Auto (env LLM_PROVIDER)</option><option value="gemini">Gemini</option><option value="anthropic">Claude</option><option value="openai">OpenAI GPT</option><option value="xai">xAI Grok</option></select>
+    </label>
+    <label class="field">Gemini API key (optional)<input id="geminiKey" type="password" placeholder="AIza…" autocomplete="off" /></label>
+    <label class="field">Gemini model<input id="geminiModel" value="gemini-2.5-flash" /></label>
+    <div class="card-f"><button class="btn-ghost" id="clearKey">Clear key</button><button class="btn-red" id="saveSettings">Save</button></div>
+  </div>
+</div>
+
+<script src="corpus.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+<script type="module" src="scene3d.js"></script>
+</body>
+</html>
