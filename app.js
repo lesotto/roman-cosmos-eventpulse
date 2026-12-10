@@ -95,7 +95,7 @@
     $("#pins").innerHTML = (o.hotspots || []).map((h, i) => {
       if (!state.layers[h.cat]) return "";
       const c = CATS[h.cat];
-      return `<button class="pin ${state.layers.glow ? "ring" : ""} ${state.poiIdx === i ? "on" : ""}" style="left:${h.x}%;top:${h.y}%;--c:${c.c}" data-i="${i}" aria-label="${h.t}"><svg viewBox="0 0 24 24">${c.icon}</svg><span class="pl">${h.t}</span></button>`;
+      return `<button class="pin ${h.x > 60 ? "flip" : ""} ${state.layers.glow ? "ring" : ""} ${state.poiIdx === i ? "on" : ""}" style="left:${h.x}%;top:${h.y}%;--c:${c.c}" data-i="${i}" aria-label="${h.t}"><svg viewBox="0 0 24 24">${c.icon}</svg><span class="pl">${h.t}</span></button>`;
     }).join("");
     $("#pins").parentElement.parentElement.classList.toggle("hide-labels", !state.layers.labels);
     $$("#pins .pin").forEach((p) => p.addEventListener("click", (e) => { e.stopPropagation(); openPoi(+p.dataset.i); }));
