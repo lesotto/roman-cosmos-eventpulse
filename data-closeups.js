@@ -16,8 +16,7 @@ window.CLOSEUPS=[
 "t": "Star-forming region close-up",
 "d": "New stars are bursting to life in this star-forming region, one of the close-ups NASA pulled from Roman's Milky Way core mosaic.",
 "cat": "nebula",
-"x": 60.1,
-"y": 37.7,
+"attach": "Dark dust lanes",
 "how": "matched"
 },
 {
@@ -36,8 +35,8 @@ window.CLOSEUPS=[
 "t": "Herbig-Haro object",
 "d": "Tucked in a dusty region in the lower-right of Roman’s full Milky Way image, this faint, quill-like feature is a Herbig-Haro object — a newborn star ejecting jets of material into interstellar space.",
 "cat": "star",
-"x": 82,
-"y": 80,
+"x": 84,
+"y": 68,
 "how": "caption"
 },
 {
@@ -46,8 +45,8 @@ window.CLOSEUPS=[
 "t": "Planetary nebula (upper-left corner)",
 "d": "This planetary nebula is found in the upper-left corner of Roman's full image of the core of our Milky Way galaxy.",
 "cat": "nebula",
-"x": 9,
-"y": 7,
+"x": 13,
+"y": 15,
 "how": "caption"
 },
 {
@@ -56,8 +55,8 @@ window.CLOSEUPS=[
 "t": "Ghostly blue-white planetary nebula",
 "d": "A ghostly planetary nebula glows blue-white along the upper-left edge of Roman's full image of the Milky Way.",
 "cat": "nebula",
-"x": 4,
-"y": 28,
+"x": 8,
+"y": 31,
 "how": "caption"
 },
 {
