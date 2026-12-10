@@ -6,7 +6,7 @@ An EventPulse-style interactive guide to the seven first images from NASA's Nanc
 - **Map mode**: pan and zoom each Roman image with category hotspots (stars, nebulae, galaxies, black holes), layer toggles and fly-to cards.
 - **3D mode**: three.js scenes. Solar System orrery (true relative orbital speeds), schematic Milky Way showing where each target sits, and a log-scale universe ladder out to Abell 3128 (800 million ly).
 - **Points of interest**: every image has a left-panel dropdown list. Each item opens to its Roman close-up, NASA caption, Fly here, Ask Nova and the NASA source link. Pins and list stay in sync. A center jump menu and a **Fly tour** button glide between pins.
-- **Roman close-ups**: 39 close-up images from NASA's first-images articles. 13 are placed by image matching, 9 are placed approximately from NASA's caption wording (flagged in the app), 11 are attached to existing hotspots, and the rest are listed per image without a pin.
+- **Roman close-ups**: 39 close-up images from NASA's first-images articles. 11 are located by image matching, 15 are placed approximately from NASA's caption wording (flagged in the app), and 13 are listed per image without a pin.
 - **Galaxy atlas (3D > Galaxies)**: 40 galaxies from NASA's Hubble Messier Catalog plus Roman's Milky Way core, LMC, Fornax A and Abell 3128, placed as image billboards by RA/Dec on a log distance scale. Click to fly there; Autopilot tours them all. Each galaxy also has its own map view and dropdown facts.
 - **Nova AI guide**: grounded in 447 passages of NASA release text, with cited sources and a visible agent-activity trace per answer.
 - **Guide**: narrated tour across all seven images. **Talk**: voice in, voice out (browser speech).
