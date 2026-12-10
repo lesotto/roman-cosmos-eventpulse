@@ -148,16 +148,29 @@ function atlas(focus) {
     const size = it.roman ? 5 : 3.2; sp.scale.set(size, size * 0.62, 1); sp.position.copy(p); scene.add(sp);
     const im = new Image(); im.onload = () => sp.scale.set(size, size * im.height / im.width, 1); im.src = it.img.replace(".jpg", "-thumb.jpg");
     const h = glow(it.roman ? 0xff6a3d : 0x7fa8ff, it.roman ? 3 : 1.6); h.position.copy(p); scene.add(h);
-    const el = label(p.clone().add(new THREE.Vector3(0, size * 0.45, 0)), it.name, null, it.id, focus === it.id, () => { stopAuto(); flyTo(it.id); });
+    const lab = p.clone().add(new THREE.Vector3(0, size * 0.45, 0));
+    const el = label(lab, it.name, null, it.id, focus === it.id, () => { stopAuto(); flyTo(it.id); });
     el.classList.add("l3-atlas"); if (it.roman) el.classList.add("roman");
-    atlasPts[it.id] = { p, el }; atlasOrder.push(it.id);
+    atlasPts[it.id] = { p, el, sp, halo: h, lab, size }; atlasOrder.push(it.id);
   });
+  // gently push apart galaxies that would overlap on screen (e.g. M31, M32, M110), keeping each near its true spot
+  const pts = items.map((it) => atlasPts[it.id]);
+  for (let pass = 0; pass < 80; pass++) {
+    let moved = false;
+    for (let a = 0; a < pts.length; a++) for (let b = a + 1; b < pts.length; b++) {
+      const A = pts[a], B = pts[b], min = (A.size + B.size) * 0.62, d = A.p.distanceTo(B.p);
+      if (d < min) { const dir = d > 1e-3 ? B.p.clone().sub(A.p).normalize() : new THREE.Vector3(1, 0.3, 0).normalize(); const push = (min - d) / 2; A.p.addScaledVector(dir, -push); B.p.addScaledVector(dir, push); moved = true; }
+    }
+    if (!moved) break;
+  }
+  pts.forEach((x) => { x.sp.position.copy(x.p); x.halo.position.copy(x.p); x.lab.copy(x.p).add(new THREE.Vector3(0, x.size * 0.45, 0)); });
   home = { p: new THREE.Vector3(90, 120, 210), t: new THREE.Vector3(0, 0, 0) };
-  legend.innerHTML = "<b>Galaxy atlas.</b> " + items.length + " galaxies from NASA's Hubble Messier Catalog plus Roman's targets. Directions use general-reference RA/Dec; distance uses a log scale (each ring is ten times farther). Click a galaxy to fly there.";
+  legend.innerHTML = "<b>Galaxy atlas.</b> " + items.length + " galaxies from NASA's Hubble Messier Catalog plus Roman's targets. Directions use general-reference RA/Dec; distance uses a log scale (each ring is ten times farther). Close neighbors such as M31, M32 and M110 are nudged apart slightly so each stays visible. Click a galaxy to fly there.";
 }
-const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10); // smootherstep: zero velocity and acceleration at both ends
 function stopFly() { fly = null; }
-function flyTo(id, dur = 2500) {
+const FLY_MS = 5200, HOLD_MS = 4800;
+function flyTo(id, dur = FLY_MS) {
   const a = atlasPts[id]; if (!a) return;
   controls.autoRotate = false;
   const target = a.p.clone(), out = target.clone().normalize();
@@ -165,7 +178,8 @@ function flyTo(id, dur = 2500) {
   const endPos = target.clone().add(out.clone().multiplyScalar(-8.5)).add(side.multiplyScalar(8.5)).add(new THREE.Vector3(0, 2, 0));
   target.y -= 1.4;
   const sp = camera.position.clone(), st = controls.target.clone();
-  const mid = sp.clone().lerp(endPos, 0.5); mid.multiplyScalar(1.25); mid.y += 18;
+  const hop = sp.distanceTo(endPos), mid = sp.clone().lerp(endPos, 0.5); mid.multiplyScalar(1.12); mid.y += Math.min(14, hop * 0.12);
+  dur = Math.max(3200, Math.min(dur, 2600 + hop * 18)); // short hops are quicker, long hops never rush
   fly = { t0: performance.now(), dur, sp, st, mid, endPos, target, id };
   Object.values(atlasPts).forEach((x) => x.el.classList.toggle("hot", x === a));
 }
@@ -174,13 +188,13 @@ function stepFly() {
   const k = Math.min(1, (performance.now() - fly.t0) / fly.dur), e = ease(k);
   const a = fly.sp.clone().lerp(fly.mid, e), b = fly.mid.clone().lerp(fly.endPos, e);
   camera.position.copy(a.lerp(b, e)); controls.target.copy(fly.st.clone().lerp(fly.target, e));
-  if (k >= 1) { const id = fly.id; fly = null; window.dispatchEvent(new CustomEvent("scene3d:arrive", { detail: id })); }
+  if (k >= 1) { const id = fly.id; fly = null; controls.autoRotate = true; controls.autoRotateSpeed = 0.18; window.dispatchEvent(new CustomEvent("scene3d:arrive", { detail: id })); }
 }
 function stopAuto() { if (auto) { clearTimeout(auto.t); auto = null; window.dispatchEvent(new CustomEvent("scene3d:auto", { detail: false })); } }
 function autopilot(on) {
   if (!on) return stopAuto(); if (current !== "atlas") return;
   auto = { k: 0 }; window.dispatchEvent(new CustomEvent("scene3d:auto", { detail: true }));
-  const go = () => { if (!auto) return; const id = atlasOrder[auto.k % atlasOrder.length]; auto.k++; flyTo(id); auto.t = setTimeout(go, 2500 + 3200); };
+  const go = () => { if (!auto) return; const id = atlasOrder[auto.k % atlasOrder.length]; auto.k++; flyTo(id); auto.t = setTimeout(go, fly.dur + HOLD_MS); };
   go();
 }
 
@@ -195,5 +209,5 @@ function loop() {
 loop();
 canvas.addEventListener("pointerdown", () => { controls.autoRotate = false; if (fly) fly = null; stopAuto(); });
 
-window.Scene3D = { show: (kind, focus) => { stopAuto(); build(kind || "galaxy", focus); controls.autoRotate = kind !== "atlas" || !focus; }, zoom, reset: () => { stopAuto(); fly = null; reset(); }, flyTo: (id) => { stopAuto(); flyTo(id); }, autopilot, current: () => current, hasAtlas: (id) => !!atlasPts[id] };
+window.Scene3D = { show: (kind, focus) => { stopAuto(); controls.autoRotateSpeed = 0.35; build(kind || "galaxy", focus); controls.autoRotate = kind !== "atlas" || !focus; }, zoom, reset: () => { stopAuto(); fly = null; reset(); }, flyTo: (id) => { stopAuto(); flyTo(id); }, autopilot, current: () => current, hasAtlas: (id) => !!atlasPts[id] };
 if (window.__pending3d) window.Scene3D.show(...window.__pending3d);

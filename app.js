@@ -54,7 +54,8 @@
   const viewer = $("#viewer"), stage = $("#stage"), img = $("#stageImg");
   const V = { s: 1, x: 0, y: 0, min: 1, fit: 1 };
   function apply(anim) {
-    stage.style.transition = anim ? "transform .7s cubic-bezier(.2,.7,.2,1)" : "none";
+    const d = typeof anim === "object" && anim ? anim : (typeof anim === "number" ? { d: anim } : null);
+    stage.style.transition = !anim ? "none" : `transform ${d ? d.d : 0.7}s ${d && d.ease ? d.ease : "cubic-bezier(.2,.7,.2,1)"}`;
     stage.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`;
     stage.style.setProperty("--inv", (1 / V.s).toFixed(4));
     flipPins();
@@ -78,11 +79,13 @@
     const ns = Math.min(V.fit * 8, Math.max(V.min, V.s * f));
     V.x = cx - (cx - V.x) * (ns / V.s); V.y = cy - (cy - V.y) * (ns / V.s); V.s = ns; clamp(); apply(anim);
   }
-  function flyTo(px, py, scaleMul) {
+  function flyTo(px, py, scaleMul, anim) {
     const r = viewer.getBoundingClientRect(), o = state.obj;
     V.s = Math.min(V.fit * 8, V.fit * (scaleMul || 2.4));
-    V.x = r.width / 2 - (px / 100) * o.w * V.s; V.y = r.height * 0.4 - (py / 100) * o.h * V.s; clamp(); apply(true);
+    V.x = r.width / 2 - (px / 100) * o.w * V.s; V.y = r.height * 0.4 - (py / 100) * o.h * V.s; clamp(); apply(anim || true);
   }
+  // current image-space center of the view, in percent
+  function viewCenter() { const r = viewer.getBoundingClientRect(), o = state.obj; return [((r.width / 2 - V.x) / V.s / o.w) * 100, ((r.height * 0.4 - V.y) / V.s / o.h) * 100]; }
   viewer.addEventListener("wheel", (e) => { e.preventDefault(); const r = viewer.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   const ptrs = new Map(); let last = null, pinchD = 0, moved = 0;
   viewer.addEventListener("pointerdown", (e) => { if (e.target.closest(".pin")) return; viewer.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, e); last = { x: e.clientX, y: e.clientY }; moved = 0; viewer.classList.add("drag"); });
@@ -124,7 +127,7 @@
     const pi = $("#poiImg"); if (h.crop) { pi.src = h.crop; pi.hidden = false; } else pi.hidden = true;
     $("#poiNote").textContent = h.how === "caption" ? "Pin location approximate, from NASA's caption." : (h.how === "matched" ? "Close-up located by image matching." : "");
     $("#poiSrc").href = o.url;
-    $("#poi").hidden = false; flyTo(h.x, h.y, opts.scale || 2.6);
+    $("#poi").hidden = false; flyTo(h.x, h.y, opts.scale || 2.6, opts.anim);
     syncPoiList(i); $("#poiJump").value = String(i);
   }
   // ---------- POI dropdowns ----------
@@ -159,8 +162,11 @@
   function flyStep(k) {
     const hs = state.obj.hotspots || []; if (!hs.length) return stopFly();
     const i = k % hs.length;
-    fit(true); // pull back to the whole image, then dive in
-    flyT = setTimeout(() => { openPoi(i, { scale: 3 }); flyT = setTimeout(() => flyStep(k + 1), 4200); }, 1100);
+    // one continuous glide: ease out of the current stop toward a wide midpoint, then ease into the next stop
+    const h = hs[i], [cx, cy] = viewCenter(), UP = 2.2, DOWN = 3.0, HOLD = 5200;
+    $("#poi").hidden = true;
+    flyTo((cx + h.x) / 2, (cy + h.y) / 2, 1.15, { d: UP, ease: "cubic-bezier(.42,0,.7,.55)" });
+    flyT = setTimeout(() => { openPoi(i, { scale: 3, anim: { d: DOWN, ease: "cubic-bezier(.3,.45,.3,1)" } }); flyT = setTimeout(() => flyStep(k + 1), DOWN * 1000 + HOLD); }, UP * 1000);
   }
   $("#flyBtn").onclick = () => { if (flyT) return stopFly(); stopTour(); $("#flyBtn span").textContent = "Stop"; $("#flyBtn").classList.add("live"); flyStep(Math.max(0, state.poiIdx + 1)); };
   viewer.addEventListener("pointerdown", (e) => { if (!e.target.closest(".pin")) stopFly(); });
