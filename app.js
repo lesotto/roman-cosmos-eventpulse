@@ -10,7 +10,7 @@
     blackhole: { label: "Black holes", c: "#a98bff", icon: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>' }
   };
   const state = { obj: null, mode: "map", layers: { star: true, nebula: true, galaxy: true, blackhole: true, labels: true, glow: true }, history: [], poiIdx: -1, tour: null };
-  const cfg = Object.assign({ mode: "auto", serverProvider: "auto", geminiKey: "", model: "gemini-2.5-flash" }, JSON.parse(localStorage.getItem("epc_cfg") || "{}"));
+  const cfg = Object.assign({ mode: "auto", serverProvider: "auto", geminiKey: "", model: "gemini-2.5-flash" }, {});
 
   // ---------- selector ----------
   const sel = $("#objSelect");
@@ -273,9 +273,9 @@
   $("#saveSettings").onclick = () => {
     cfg.mode = ($$('#modeRadio input').find((r) => r.checked) || {}).value || "auto";
     cfg.geminiKey = $("#geminiKey").value.trim(); cfg.model = $("#geminiModel").value.trim() || "gemini-2.5-flash"; cfg.serverProvider = $("#serverProvider").value;
-    localStorage.setItem("epc_cfg", JSON.stringify(cfg)); modal.hidden = true; setEngineLabel();
+    modal.hidden = true; setEngineLabel();
   };
-  $("#clearKey").onclick = () => { $("#geminiKey").value = ""; cfg.geminiKey = ""; localStorage.setItem("epc_cfg", JSON.stringify(cfg)); setEngineLabel(); };
+  $("#clearKey").onclick = () => { $("#geminiKey").value = ""; cfg.geminiKey = ""; setEngineLabel(); };
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { modal.hidden = true; $("#poi").hidden = true; } });
 
   // ---------- boot ----------

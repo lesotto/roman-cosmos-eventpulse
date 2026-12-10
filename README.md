@@ -22,7 +22,7 @@ Set any of these Vercel environment variables:
 | `LLM_PROVIDER` | Force one: `gemini`, `anthropic`, `openai`, `xai` |
 | `GEMINI_MODEL`, `ANTHROPIC_MODEL`, `OPENAI_MODEL`, `XAI_MODEL` | Override default model IDs |
 
-Without any key the app still works in offline mode. Visitors can also paste their own Gemini key in the in-app AI engine settings (stored only in their browser).
+Without any key the app still works in offline mode. Visitors can also paste their own Gemini key in the in-app AI engine settings (held in memory for that session only, never saved).
 
 ## Deploy
 Import the repo into Vercel (framework: Other, no build step). Static files are served from the root; `api/chat.js` runs as a Node serverless function.
