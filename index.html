@@ -35,6 +35,11 @@
       <div class="stat-note" id="statNote"></div>
     </section>
 
+    <section class="sec" id="poiSec">
+      <div class="sec-head"><h3><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>POINTS OF INTEREST <em id="poiCount"></em></h3></div>
+      <div class="pois" id="pois"></div>
+    </section>
+
     <section class="sec">
       <div class="sec-head"><h3><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>LIVE FEED <em>(NASA · CACHED)</em></h3></div>
       <div class="seg" id="feedTabs"><button class="on" data-f="all">All</button><button data-f="news">News</button><button data-f="photo">Photos</button><button data-f="stat">Stats</button></div>
@@ -56,7 +61,15 @@
       <button data-mode="3d" id="mode3d"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/></svg>3D</button>
     </div>
     <div class="scene-tabs" id="sceneTabs" hidden>
-      <button data-scene="solar">Solar System</button><button data-scene="galaxy">Galaxy</button><button data-scene="universe">Universe</button>
+      <button data-scene="solar">Solar System</button><button data-scene="galaxy">Galaxy</button><button data-scene="atlas">Galaxies</button><button data-scene="universe">Universe</button>
+    </div>
+    <div class="mapbar" id="mapbar">
+      <label class="jump"><span class="sr">Jump to a point of interest</span><select id="poiJump"></select></label>
+      <button class="btn-red sm" id="flyBtn"><svg viewBox="0 0 24 24"><path d="M3 12l18-8-8 18-2-8z"/></svg><span>Fly tour</span></button>
+    </div>
+    <div class="mapbar atlasbar" id="atlasbar" hidden>
+      <label class="jump"><span class="sr">Fly to a galaxy</span><select id="atlasJump"></select></label>
+      <button class="btn-red sm" id="autoBtn"><svg viewBox="0 0 24 24"><path d="M3 12l18-8-8 18-2-8z"/></svg><span>Autopilot</span></button>
     </div>
     <div class="zoom">
       <button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zReset" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M12 3l4 7H8zM12 21l-4-7h8z"/></svg></button>
@@ -74,7 +87,8 @@
       <div class="poi-cat" id="poiCat"></div>
       <h4 id="poiTitle"></h4>
       <p id="poiDesc"></p>
-      <div class="poi-actions"><button class="btn-red" id="poiAsk">Ask Nova about this</button><button class="btn-ghost" id="poiNext">Next stop →</button></div>
+      <div class="poi-note" id="poiNote"></div>
+      <div class="poi-actions"><button class="btn-red" id="poiAsk">Ask Nova about this</button><button class="btn-ghost" id="poiNext">Next stop →</button><a class="btn-ghost" id="poiSrc" target="_blank" rel="noopener">NASA source</a></div>
     </div>
 
     <div class="credit">NASA · Roman Space Telescope</div>
@@ -104,7 +118,7 @@
     </section>
 
     <section class="pane" id="pane-guide">
-      <div class="guide-hero"><img src="assets/img/carina-thumb.jpg" alt="" /><div><div class="kicker">NARRATED TOUR</div><h4>Seven images. One new way to see the sky.</h4><p>Nova flies you to every hotspot across all seven Roman first images.</p></div></div>
+      <div class="guide-hero"><img src="assets/img/carina-thumb.jpg" alt="" /><div><div class="kicker">NARRATED TOUR</div><h4>Seven Roman images. Forty Hubble galaxies.</h4><p>Nova flies you through hotspots in Roman's first images, then out to the galaxy atlas.</p></div></div>
       <div class="guide-ctrl"><button class="btn-red" id="tourStart">Start the tour</button><label class="tog"><input type="checkbox" id="tourVoice" checked /><span></span>Narration</label></div>
       <ol class="stops" id="stops"></ol>
     </section>
@@ -129,7 +143,7 @@
       <div class="stack">
         <div><b>Gemini</b><span>Default model via Vercel env</span></div>
         <div><b>Claude · GPT · Grok</b><span>Fallback providers, auto-routed</span></div>
-        <div><b>Grounding</b><span>178 NASA passages, cited per answer</span></div>
+        <div><b>Grounding</b><span>447 NASA passages, cited per answer</span></div>
         <div><b>Offline</b><span>Extractive mode when no key is set</span></div>
       </div>
     </section>
@@ -158,6 +172,8 @@
 
 <script src="corpus.js"></script>
 <script src="data.js"></script>
+<script src="data-atlas.js"></script>
+<script src="data-closeups.js"></script>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 <script type="module" src="scene3d.js"></script>

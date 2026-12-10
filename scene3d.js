@@ -24,7 +24,7 @@ function starfield(n, r) {
   g.setAttribute("position", new THREE.BufferAttribute(p, 3));
   return new THREE.Points(g, new THREE.PointsMaterial({ size: 1.4, color: 0x9aa4b8, sizeAttenuation: false, transparent: true, opacity: 0.7 }));
 }
-function label(pos, title, sub, id, hot) { const el = document.createElement("div"); el.className = "l3" + (hot ? " hot" : ""); el.innerHTML = `${title}${sub ? `<small>${sub}</small>` : ""}`; if (id) el.onclick = () => window.dispatchEvent(new CustomEvent("scene3d:pick", { detail: id })); labelsEl.appendChild(el); labels.push({ el, pos }); return el; }
+function label(pos, title, sub, id, hot, onClick) { const el = document.createElement("div"); el.className = "l3" + (hot ? " hot" : ""); el.innerHTML = `${title}${sub ? `<small>${sub}</small>` : ""}`; if (onClick) el.onclick = onClick; else if (id) el.onclick = () => window.dispatchEvent(new CustomEvent("scene3d:pick", { detail: id })); labelsEl.appendChild(el); labels.push({ el, pos }); return el; }
 
 function reset() { if (home) { camera.position.copy(home.p); controls.target.copy(home.t); controls.update(); } }
 function zoom(f) { const d = camera.position.clone().sub(controls.target).multiplyScalar(f); camera.position.copy(controls.target).add(d); }
@@ -32,8 +32,8 @@ function zoom(f) { const d = camera.position.clone().sub(controls.target).multip
 function build(kind, focus) {
   scene = new THREE.Scene(); labelsEl.innerHTML = ""; labels = []; tickers = []; current = kind;
   scene.add(starfield(2500, 1800));
-  if (kind === "galaxy") galaxy(focus); else if (kind === "solar") solar(); else universe(focus);
-  resize(); reset();
+  stopFly(); if (kind === "galaxy") galaxy(focus); else if (kind === "solar") solar(); else if (kind === "atlas") atlas(focus); else universe(focus);
+  resize(); reset(); if (kind === "atlas" && focus && atlasPts[focus]) setTimeout(() => flyTo(focus), 400);
 }
 
 // ----- Milky Way (schematic) -----
@@ -115,16 +115,85 @@ function universe(focus) {
   legend.innerHTML = "<b>Cosmic distance ladder.</b> Each tick is ten times farther than the last. Distances from NASA's Roman releases, except those marked * (general reference values). Click a label to open its Roman image.";
 }
 
+
+// ----- Galaxy Atlas: Hubble Messier galaxies + Roman targets, placed by RA/Dec on a log distance scale -----
+const texLoader = new THREE.TextureLoader();
+let atlasPts = {}, atlasOrder = [], fly = null, auto = null;
+const ROMAN_3D = [["milkyway", 266.4, -29.0, 26000], ["lmc", 80.9, -69.75, 160000], ["fornax", 50.67, -37.21, 65e6], ["abell", 52.47, -52.6, 800e6]];
+const R3 = (ly) => 25 * (Math.log10(ly) - 4);
+function dirRaDec(ra, dec) { const a = ra * Math.PI / 180, d = dec * Math.PI / 180; return new THREE.Vector3(Math.cos(d) * Math.cos(a), Math.sin(d), -Math.cos(d) * Math.sin(a)); }
+function atlas(focus) {
+  atlasPts = {}; atlasOrder = [];
+  // Milky Way swirl at the origin
+  const N = 6000, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const r = Math.pow(Math.random(), 1.5) * 6, a = (i % 2) * Math.PI + r * 0.9 + (Math.random() - 0.5) * 0.7; pos.set([Math.cos(a) * r, (Math.random() - 0.5) * 0.3, Math.sin(a) * r], i * 3); }
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.12, map: glowTex, color: 0xffc58a, opacity: 0.8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+  scene.add(glow(0xffe1b0, 1.2));
+  label(new THREE.Vector3(0, 1.6, 0), "Milky Way", "You are here", null);
+  // distance shells
+  [[1e6, "1M ly"], [1e7, "10M ly"], [1e8, "100M ly"], [1e9, "1B ly"]].forEach(([ly, t]) => {
+    const r = R3(ly), pts = []; for (let k = 0; k <= 128; k++) { const a = k / 128 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r)); }
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x2a2a34 })));
+    label(new THREE.Vector3(r, 0, 0), t, null, null);
+  });
+  const items = [];
+  (window.ATLAS || []).forEach((o) => items.push({ id: o.id, name: o.short, ra: o.ra, dec: o.dec, ly: o.ly, img: o.img }));
+  ROMAN_3D.forEach(([id, ra, dec, ly]) => { const o = (window.OBJECTS || []).find((x) => x.id === id); if (o) items.push({ id, name: o.short + " · Roman", ra, dec, ly, img: o.img, roman: true }); });
+  items.sort((a, b) => a.ly - b.ly);
+  items.forEach((it) => {
+    const p = dirRaDec(it.ra, it.dec).multiplyScalar(R3(it.ly));
+    const tex = texLoader.load(it.img.replace(".jpg", "-thumb.jpg")); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const size = it.roman ? 5 : 3.2; sp.scale.set(size, size * 0.62, 1); sp.position.copy(p); scene.add(sp);
+    const im = new Image(); im.onload = () => sp.scale.set(size, size * im.height / im.width, 1); im.src = it.img.replace(".jpg", "-thumb.jpg");
+    const h = glow(it.roman ? 0xff6a3d : 0x7fa8ff, it.roman ? 3 : 1.6); h.position.copy(p); scene.add(h);
+    const el = label(p.clone().add(new THREE.Vector3(0, size * 0.45, 0)), it.name, null, it.id, focus === it.id, () => { stopAuto(); flyTo(it.id); });
+    el.classList.add("l3-atlas"); if (it.roman) el.classList.add("roman");
+    atlasPts[it.id] = { p, el }; atlasOrder.push(it.id);
+  });
+  home = { p: new THREE.Vector3(90, 120, 210), t: new THREE.Vector3(0, 0, 0) };
+  legend.innerHTML = "<b>Galaxy atlas.</b> " + items.length + " galaxies from NASA's Hubble Messier Catalog plus Roman's targets. Directions use general-reference RA/Dec; distance uses a log scale (each ring is ten times farther). Click a galaxy to fly there.";
+}
+const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function stopFly() { fly = null; }
+function flyTo(id, dur = 2500) {
+  const a = atlasPts[id]; if (!a) return;
+  controls.autoRotate = false;
+  const target = a.p.clone(), out = target.clone().normalize();
+  const side = new THREE.Vector3().crossVectors(out, new THREE.Vector3(0, 1, 0)); if (side.lengthSq() < 1e-4) side.set(1, 0, 0); side.normalize();
+  const endPos = target.clone().add(out.clone().multiplyScalar(-8.5)).add(side.multiplyScalar(8.5)).add(new THREE.Vector3(0, 2, 0));
+  target.y -= 1.4;
+  const sp = camera.position.clone(), st = controls.target.clone();
+  const mid = sp.clone().lerp(endPos, 0.5); mid.multiplyScalar(1.25); mid.y += 18;
+  fly = { t0: performance.now(), dur, sp, st, mid, endPos, target, id };
+  Object.values(atlasPts).forEach((x) => x.el.classList.toggle("hot", x === a));
+}
+function stepFly() {
+  if (!fly) return;
+  const k = Math.min(1, (performance.now() - fly.t0) / fly.dur), e = ease(k);
+  const a = fly.sp.clone().lerp(fly.mid, e), b = fly.mid.clone().lerp(fly.endPos, e);
+  camera.position.copy(a.lerp(b, e)); controls.target.copy(fly.st.clone().lerp(fly.target, e));
+  if (k >= 1) { const id = fly.id; fly = null; window.dispatchEvent(new CustomEvent("scene3d:arrive", { detail: id })); }
+}
+function stopAuto() { if (auto) { clearTimeout(auto.t); auto = null; window.dispatchEvent(new CustomEvent("scene3d:auto", { detail: false })); } }
+function autopilot(on) {
+  if (!on) return stopAuto(); if (current !== "atlas") return;
+  auto = { k: 0 }; window.dispatchEvent(new CustomEvent("scene3d:auto", { detail: true }));
+  const go = () => { if (!auto) return; const id = atlasOrder[auto.k % atlasOrder.length]; auto.k++; flyTo(id); auto.t = setTimeout(go, 2500 + 3200); };
+  go();
+}
+
 const clock = new THREE.Clock();
 function loop() {
   requestAnimationFrame(loop);
   if (wrap.hidden || !scene) return;
-  const t = clock.getElapsedTime(); tickers.forEach((f) => f(t)); controls.update(); renderer.render(scene, camera);
+  const t = clock.getElapsedTime(); tickers.forEach((f) => f(t)); stepFly(); if (!fly) controls.update(); renderer.render(scene, camera);
   const w = canvas.clientWidth, h = canvas.clientHeight, v = new THREE.Vector3();
   labels.forEach((l) => { v.copy(l.pos).project(camera); const vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1; l.el.style.display = vis ? "" : "none"; if (vis) { l.el.style.left = ((v.x + 1) / 2) * w + "px"; l.el.style.top = ((1 - v.y) / 2) * h + "px"; } });
 }
 loop();
-canvas.addEventListener("pointerdown", () => (controls.autoRotate = false));
+canvas.addEventListener("pointerdown", () => { controls.autoRotate = false; if (fly) fly = null; stopAuto(); });
 
-window.Scene3D = { show: (kind, focus) => { build(kind || "galaxy", focus); controls.autoRotate = true; }, zoom, reset };
+window.Scene3D = { show: (kind, focus) => { stopAuto(); build(kind || "galaxy", focus); controls.autoRotate = kind !== "atlas" || !focus; }, zoom, reset: () => { stopAuto(); fly = null; reset(); }, flyTo: (id) => { stopAuto(); flyTo(id); }, autopilot, current: () => current, hasAtlas: (id) => !!atlasPts[id] };
 if (window.__pending3d) window.Scene3D.show(...window.__pending3d);
