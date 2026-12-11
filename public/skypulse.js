@@ -360,7 +360,7 @@
     try { const r = await api(`/api/pulses/${S.saved.id}/submissions`, { method: "POST", body: JSON.stringify({ url: $("#adUrl").value.trim(), title: $("#adTitle").value, credit: $("#adCredit").value, license: $("#adLic").value, rights: $("#adRights").checked, by: S.by || "" }) }); m.textContent = r.message || "Queued for approval."; ["#adUrl", "#adTitle", "#adCredit"].forEach((s) => ($(s).value = "")); $("#adRights").checked = false; }
     catch (e) { m.textContent = e.message; }
   }
-  function shareUrl(id) { const h = location.hostname; const base = /^https?:$/.test(location.protocol) && h && !/perplexity\.ai$|^preview--|localhost|127\.0\.0\.1/.test(h) ? location.origin + location.pathname : "https://galaxypulse.pplx.app/"; return `${base}?pulse=${id}`; }
+  function shareUrl(id) { const h = location.hostname; const base = /^https?:$/.test(location.protocol) && h && !/perplexity\.ai$|^preview--|^sites\.pplx\.app$|localhost|127\.0\.0\.1/.test(h) && !/\/sites\/proxy\//.test(location.pathname) ? location.origin + location.pathname : "https://galaxypulse.pplx.app/"; return `${base}?pulse=${id}`; }
   function setUrl(id) { try { const u = new URL(location.href); if (id) u.searchParams.set("pulse", id); else u.searchParams.delete("pulse"); history.replaceState(null, "", u); } catch (e) {} }
   function copy(inp) { inp.select(); let ok = false; try { if (navigator.clipboard) { navigator.clipboard.writeText(inp.value); ok = true; } } catch (e) {} try { ok = document.execCommand("copy") || ok; } catch (e) {} $("#svMsg").textContent = ok ? "Link copied." : "Select the link to copy it."; }
 
