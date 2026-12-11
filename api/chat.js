@@ -1,4 +1,4 @@
-// Vercel serverless function: grounded multi-LLM chat for EventPulse Cosmos.
+// Vercel serverless function: grounded multi-LLM chat for GalaxyPulse.
 // Set any of: GEMINI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, XAI_API_KEY.
 // Optional: LLM_PROVIDER (gemini|openai|anthropic|xai), GEMINI_MODEL, OPENAI_MODEL, ANTHROPIC_MODEL, XAI_MODEL.
 const fs = require("fs");
@@ -66,7 +66,7 @@ module.exports = async (req, res) => {
 
   const passages = retrieve(q, body.objectId);
   const ctx = passages.map((p, i) => `[${i + 1}] (${p.t}) ${p.x}`).join("\n");
-  const sys = `You are Nova, the EventPulse Cosmos guide for NASA's Nancy Grace Roman Space Telescope first images (released Dec 7, 2026). Speak like an energetic, warm planetarium host: short, vivid, accurate, 2-4 sentences unless asked for more. Ground every factual claim in the NASA passages. If they don't cover it, say so and give only well-established general astronomy, labeled as general knowledge. Never invent numbers.${body.objectId ? ` The visitor is viewing: ${NAMES[body.objectId] || body.objectId}.` : ""}`;
+  const sys = `You are Nova, the GalaxyPulse guide for NASA's Nancy Grace Roman Space Telescope first images (released Dec 7, 2026). Speak like an energetic, warm planetarium host: short, vivid, accurate, 2-4 sentences unless asked for more. Ground every factual claim in the NASA passages. If they don't cover it, say so and give only well-established general astronomy, labeled as general knowledge. Never invent numbers.${body.objectId ? ` The visitor is viewing: ${NAMES[body.objectId] || body.objectId}.` : ""}`;
   const hist = (Array.isArray(body.history) ? body.history : []).slice(-6).map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: String(m.text || "").slice(0, 1500) }));
   const msgs = [...hist, { role: "user", content: `NASA passages:\n${ctx || "(none matched)"}\n\nVisitor question: ${q}` }];
 

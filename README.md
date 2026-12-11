@@ -27,8 +27,20 @@ Set any of these Vercel environment variables:
 
 Without any key the app still works in offline mode. Visitors can also paste their own Gemini key in the in-app AI engine settings (held in memory for that session only, never saved).
 
+## Layout
+- `public/` static app (index.html, app.js, engine.js, scene3d.js, data*.js, skycat.js, skypulse.js, styles.css, assets/)
+- `server/server.mjs` zero-dependency Node server on port 5000 for shared Sky pulses (JSON store in `DATA_DIR/pulses.json`, default `data/`)
+- `api/chat.js` optional Vercel function for LLM chat (set `GEMINI_API_KEY`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`)
+
+## Point at the Sky
+Sky mode reads geolocation and the phone compass/tilt (DeviceOrientation; iOS asks permission), converts alt/az to RA/Dec, and snaps to a sky tile (6 degree Dec bands). If a pulse for that tile exists it loads with sightings; otherwise it renders live from CDS hips2fits surveys (DSS2, 2MASS, allWISE, GALEX, AKARI, Planck, Mellinger), the bundled OpenNGC catalog and the NASA Image Library, and can be saved and shared (`?pulse=ID`). User-submitted images stay pending until a reviewer approves them.
+
+Server endpoints: `GET /api/health`, `GET /api/pulses?sort=recent|popular`, `GET /api/pulses/tile/:tile`, `GET /api/pulses/:id`, `POST /api/pulses`, `POST /api/pulses/:id/submissions`, `GET /api/admin/queue`, `POST /api/admin/submissions/:id` (admin calls need `X-Admin-Token`; token from `ADMIN_TOKEN` env or `server/.admin-token`, gitignored).
+
 ## Deploy
-Import the repo into Vercel (framework: Other, no build step). Static files are served from the root; `api/chat.js` runs as a Node serverless function.
+Vercel: framework Other, no build step, `outputDirectory` is `public` (set in vercel.json); `api/chat.js` runs as a serverless function. Shared pulses need durable storage on Vercel (for example Supabase or Vercel KV) because serverless functions have no persistent disk; without it the app runs in offline mode (build and view, no shared gallery). Anywhere else: `node server/server.mjs` and serve `public/`.
 
 ## Sources and credits
 Images and text: NASA / Roman Space Telescope, [first images gallery](https://science.nasa.gov/mission/roman-space-telescope/first-images/) and the [NASA release](https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/). Values marked * (Sun to galactic core about 26,000 ly, LMC about 160,000 ly) and planetary orbital data are general reference values, not from the Roman releases. The 3D galaxy is schematic. Galaxy atlas images and text: [NASA Hubble Messier Catalog](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/) (NASA, ESA, Hubble). Atlas RA/Dec values are general reference coordinates used only for 3D placement; atlas distances are from each NASA Messier page. Galaxy-core pins on atlas images are found automatically from the brightest region and are approximate.
+
+Sky data: [OpenNGC](https://github.com/mattiaverga/OpenNGC) catalog subset (CC-BY-SA-4.0), survey cutouts from the [CDS hips2fits service](https://alasky.cds.unistra.fr/hips-image-services/hips2fits) (DSS2, 2MASS, AllWISE/NASA, GALEX/NASA, AKARI/JAXA, Planck/ESA, Mellinger), and photos from the [NASA Image and Video Library API](https://images-api.nasa.gov). Community images carry their submitter's stated credit and license and appear only after approval.

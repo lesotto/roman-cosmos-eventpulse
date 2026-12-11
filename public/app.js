@@ -178,8 +178,11 @@
   // ---------- mode ----------
   function setMode(m) {
     state.mode = m;
-    $("#modeMap").classList.toggle("on", m === "map"); $("#mode3d").classList.toggle("on", m === "3d");
+    $("#modeMap").classList.toggle("on", m === "map"); $("#mode3d").classList.toggle("on", m === "3d"); $("#modeSky").classList.toggle("on", m === "sky");
     $("#viewer").hidden = m !== "map"; $("#three").hidden = m !== "3d"; $("#sceneTabs").hidden = m !== "3d";
+    $(".zoom").hidden = m === "sky"; $(".credit").hidden = m === "sky";
+    if (m === "sky") { $("#poi").hidden = true; $("#mapbar").hidden = true; $("#atlasbar").hidden = true; stopFly(); window.Scene3D?.autopilot?.(false); window.SkyPulse?.show(); return; }
+    window.SkyPulse?.hide();
     $("#mapbar").hidden = m !== "map" || !(state.obj.hotspots || []).length; if (m !== "map") stopFly();
     $("#atlasbar").hidden = !(m === "3d" && state.obj.scene3d === "atlas");
     if (m === "3d") { $("#poi").hidden = true; window.Scene3D ? window.Scene3D.show(state.obj.scene3d, state.obj.id) : (window.__pending3d = [state.obj.scene3d, state.obj.id]); markScene(state.obj.scene3d); }
@@ -188,6 +191,7 @@
   function markScene(s) { $$("#sceneTabs button").forEach((b) => b.classList.toggle("on", b.dataset.scene === s)); }
   $("#modeMap").onclick = () => { if (state.obj.kind !== "image") selectObj("milkyway"); else setMode("map"); };
   $("#mode3d").onclick = () => setMode("3d");
+  $("#modeSky").onclick = () => setMode("sky");
   $$("#sceneTabs button").forEach((b) => b.addEventListener("click", () => { const map = { solar: "solar", galaxy: "galaxy3d", universe: "universe", atlas: "m31" }; markScene(b.dataset.scene); $("#atlasbar").hidden = b.dataset.scene !== "atlas"; $("#poi").hidden = true; window.Scene3D?.show(b.dataset.scene, state.obj.kind === "image" ? state.obj.id : null); const t = byId(map[b.dataset.scene]); if (state.obj.kind !== "image") { state.obj = t; sel.value = t.id; renderSide(); } }));
   window.addEventListener("scene3d:pick", (e) => { const o = byId(e.detail); if (o && o.kind === "image") { selectObj(o.id); } });
   // ---------- 3D galaxy atlas ----------
@@ -267,7 +271,7 @@
     $("#enginePill .dot").classList.toggle("live", !!live);
     $("#engineLabel").textContent = live ? `Live · ${p}` : (cfg.mode === "offline" ? "Offline · NASA text" : `Auto · ${cfg.geminiKey ? "Gemini key set" : "grounded"}`);
   }
-  addMsg("ai", `Welcome aboard. I'm Nova, your EventPulse guide to the first images from NASA's Nancy Grace Roman Space Telescope, released December 7. I can fly you to the black hole at the heart of the Milky Way, the stellar nurseries of Carina and Orion, or galaxies 800 million light-years away. Open any image's points of interest on the left, press Fly tour to glide between them, or switch to 3D and pick Galaxies to fly through 40 Hubble galaxies. Where do you want to go first?<div class="time">${now()}</div>`);
+  addMsg("ai", `Welcome aboard. I'm Nova, your GalaxyPulse guide to the first images from NASA's Nancy Grace Roman Space Telescope, released December 7. I can fly you to the black hole at the heart of the Milky Way, the stellar nurseries of Carina and Orion, or galaxies 800 million light-years away. Open any image's points of interest on the left, press Fly tour to glide between them, switch to 3D and pick Galaxies to fly through 40 Hubble galaxies, or tap Sky to point your phone upward and build a GalaxyPulse for the patch of sky above you. Where do you want to go first?<div class="time">${now()}</div>`);
 
   // ---------- speech ----------
   function say(text, onend) {
@@ -364,5 +368,5 @@
   const start = new URLSearchParams(location.search).get("o") || "milkyway";
   selectObj(byId(start) ? start : "milkyway", { silent: true });
   setEngineLabel();
-  window.EPC = { selectObj, state };
+  window.EPC = { selectObj, state, setMode, ask: (q) => { showTab("chat"); openRight(); send(q); } };
 })();

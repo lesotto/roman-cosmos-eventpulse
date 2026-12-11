@@ -1,4 +1,4 @@
-// EventPulse Cosmos — object catalog. Facts come from NASA's Roman first-image releases (Dec 7, 2026)
+// GalaxyPulse — object catalog. Facts come from NASA's Roman first-image releases (Dec 7, 2026)
 // unless marked `ref:"general"` (well-established reference values, not from the Roman releases).
 window.NASA = {
   release: "https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/",

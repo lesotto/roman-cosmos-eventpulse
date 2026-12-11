@@ -31,7 +31,7 @@
   }
 
   function systemPrompt(obj) {
-    return `You are Nova, the EventPulse Cosmos guide for NASA's Nancy Grace Roman Space Telescope first images (released Dec 7, 2026). ` +
+    return `You are Nova, the GalaxyPulse guide for NASA's Nancy Grace Roman Space Telescope first images (released Dec 7, 2026). ` +
       `Speak like an energetic, warm planetarium host: short, vivid, accurate. Answer in 2-4 sentences unless asked for more. ` +
       `Ground every factual claim in the NASA passages provided. If the passages don't cover it, say so briefly and give only well-established general astronomy, labeled as general knowledge. Never invent numbers. ` +
       (obj ? `The visitor is currently viewing: ${obj.name} (${obj.place}).` : "");
@@ -92,7 +92,7 @@
     const mode = cfg.mode || "auto";
     if (mode === "auto" || mode === "server") {
       try {
-        step("Router", "Trying EventPulse server (Vercel /api/chat)", "run");
+        step("Router", "Trying GalaxyPulse server (Vercel /api/chat)", "run");
         const j = await viaServer(q, obj, history, cfg);
         step("Model", `${j.provider} · ${j.model}`);
         step("Grounding", `Answer constrained to ${j.sources ? j.sources.length : sources.length} source(s)`);
