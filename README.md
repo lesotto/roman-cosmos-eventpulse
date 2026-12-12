@@ -53,4 +53,4 @@ Images and text: NASA / Roman Space Telescope, [first images gallery](https://sc
 Sky data: [OpenNGC](https://github.com/mattiaverga/OpenNGC) catalog subset (CC-BY-SA-4.0), survey cutouts from the [CDS hips2fits service](https://alasky.cds.unistra.fr/hips-image-services/hips2fits) (DSS2, 2MASS, AllWISE/NASA, GALEX/NASA, AKARI/JAXA, Planck/ESA, Mellinger), and photos from the [NASA Image and Video Library API](https://images-api.nasa.gov). Community images carry their submitter's stated credit and license and appear only after approval.
 
 ## License
-Code: MIT (see [LICENSE](LICENSE)). NASA, OpenNGC, survey and community content keep their own terms, listed in LICENSE.
+Code: MIT (see [LICENSE](LICENSE)). NASA, OpenNGC, survey and community content keep their own terms, listed in [NOTICE.md](NOTICE.md).

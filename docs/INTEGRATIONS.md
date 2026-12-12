@@ -6,7 +6,7 @@ Sky mode organizes the sky into tiles by standard celestial coordinates (RA/Dec,
 | Integration | Status |
 | --- | --- |
 | Phone browser (GPS, compass and tilt through DeviceOrientation) | Working in Sky mode |
-| Pulse REST API (`/api/pulses`) | Working with `server/server.mjs`. Hosted Vercel copy needs durable storage (Supabase) switched on |
+| Pulse REST API (`/api/pulses`) | Working with `server/server.mjs` and as Vercel functions in `api/`. The hosted copy reports `storage: unconfigured` until `SUPABASE_URL` and `SUPABASE_ANON_KEY` are set |
 | ASCOM Alpaca telescopes and mounts | Working bridge: `tools/alpaca-bridge.mjs` (tested against the Alpaca HTTP spec, not yet against every vendor) |
 | INDI (Linux observatories) | Planned. Use an INDI-to-Alpaca gateway in the meantime |
 | Sky Quality Meter (SQM) and all-sky cameras | Planned: `sqm` field on sightings, proposal below |
