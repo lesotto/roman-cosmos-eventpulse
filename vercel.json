@@ -1,5 +1,30 @@
 {
   "outputDirectory": "public",
-  "functions": { "api/chat.js": { "maxDuration": 30, "includeFiles": "api/corpus.json" } },
-  "headers": [{ "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }]
+  "functions": {
+    "api/chat.js": {
+      "maxDuration": 30,
+      "includeFiles": "api/corpus.json"
+    }
+  },
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/pulses/tile/:t",
+      "destination": "/api/pulses?_path=/api/pulses/tile/:t"
+    },
+    {
+      "source": "/api/pulses/:id/submissions",
+      "destination": "/api/pulses?_path=/api/pulses/:id/submissions"
+    }
+  ]
 }

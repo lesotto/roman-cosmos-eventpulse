@@ -105,7 +105,10 @@ function adminOk(req) {
 // ---------- routes ----------
 async function route(req, res) {
   const u = new URL(req.url, "http://x");
-  const p = u.pathname.replace(/\/+$/, "") || "/";
+  // Multi-segment routes are rewritten (vercel.json) onto /api/pulses with the original path in _path.
+  const rp = u.searchParams.get("_path");
+  u.searchParams.delete("_path");
+  const p = ((rp && /^\/api\/pulses\/[A-Za-z0-9_.~%\-]+(\/submissions)?$/.test(rp) ? rp : u.pathname).replace(/\/+$/, "")) || "/";
   const q = u.searchParams;
   const who = String(req.headers["x-visitor-id"] || req.headers["x-forwarded-for"] || "anon").split(",")[0].trim().slice(0, 80);
   const M = req.method;
