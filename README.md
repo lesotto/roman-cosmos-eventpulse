@@ -42,6 +42,19 @@ Server endpoints: `GET /api/health`, `GET /api/pulses?sort=recent|popular`, `GET
 ## Deploy
 Vercel: framework Other, no build step, `outputDirectory` is `public` (set in vercel.json); `api/chat.js` runs as a serverless function. Shared pulses run on Vercel through the serverless functions in `api/` (`api/health.js`, `api/pulses/*`, `api/admin/*`, sharing `api/_lib/pulses.js`), backed by Supabase (`gp_pulses`, `gp_pending`). They read `SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_URL`, plus one of `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `ADMIN_TOKEN` for the reviewer passcode. Until Supabase is connected, `GET /api/health` reports `"storage": "unconfigured"` and the pulse endpoints return 503; if the tables are missing they return an error asking you to run `supabase/migration.sql`. Serverless functions have no persistent disk, so the local JSON file is only used by `server/server.mjs`. Anywhere else: `node server/server.mjs` and serve `public/`.
 
+## Partner APIs (telescopes, dark-sky parks, API keys)
+Schools, academies, dark-sky parks, observatories and smart-telescope owners can push data in with a partner key. Full reference: `GET /api/docs`.
+
+| Endpoint | Auth | Purpose |
+| --- | --- | --- |
+| `GET/POST /api/ingest/telescope` | GET public; POST `X-API-Key` (scope `ingest:telescope`) | Smart telescope / GOTO observations. Accepts standard JSON plus ASCOM Alpaca, INDI, Seestar, Unistellar, Vaonis and Dwarf payloads |
+| `GET/POST /api/ingest/darksky` | GET public; POST `X-API-Key` (scope `ingest:darksky`) | SQM / TESS-W / DarkSky Park readings (Bortle 1-9, SQM 10-25) |
+| `GET/POST/PATCH/DELETE /api/admin/keys` | `X-Admin-Token` (same `ADMIN_TOKEN` as the reviewer queue) | List, create (plaintext shown once) and revoke partner keys |
+| `GET /api/docs` | none | JSON API reference |
+| `GET /api/health` | none | Storage status and counts (pulses, pending, telescope_observations, darksky_readings, active_partner_keys) |
+
+Database: run `supabase/migration.sql` first, then **`supabase/migration_partner_apis.sql`** in the Supabase SQL Editor (both are idempotent). It creates `partner_api_keys` (SHA-256 hashes only, RLS on, no anon/authenticated access), `telescope_observations` and `darksky_readings` (RLS on, public read of `status = 'approved'` rows only) and the `touch_partner_key` usage counter (service role only). Partner key checks and all ingest writes need `SUPABASE_SERVICE_ROLE_KEY` in the Vercel environment; the public GET endpoints work with any configured Supabase key.
+
 ## Storage
 Default is local: pulses, sightings and the approval queue live in `data/pulses.json` on the server (gitignored). Republishing or redeploying can lose this file, so back it up if the data matters.
 

@@ -14,5 +14,7 @@ create table if not exists public.gp_pending (
 create index if not exists gp_pending_pulse_idx on public.gp_pending(pulse);
 alter table public.gp_pulses enable row level security;
 alter table public.gp_pending enable row level security;
+drop policy if exists gp_pulses_server_rw on public.gp_pulses;
 create policy gp_pulses_server_rw on public.gp_pulses for all to anon using (true) with check (true);
+drop policy if exists gp_pending_server_rw on public.gp_pending;
 create policy gp_pending_server_rw on public.gp_pending for all to anon using (true) with check (true);
