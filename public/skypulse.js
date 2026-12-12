@@ -12,9 +12,14 @@
   // ---------- backend ----------
   const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
   const raw = window.__API_BASE__ || "";
-  const API = raw.startsWith("__PORT_") ? (LOCAL.has(location.hostname) ? "http://localhost:5000" : null) : raw.replace(/\/$/, "");
+  // Placeholder ('__PORT_5000__') or empty: local hosts talk to server/server.mjs on :5000; any other http(s) host
+  // (e.g. Vercel) uses same-origin "" so requests go to /api/health, /api/pulses, ...; file:// stays offline.
+  const API = !raw || raw.startsWith("__PORT_")
+    ? (LOCAL.has(location.hostname) ? "http://localhost:5000" : (/^https?:$/.test(location.protocol) ? "" : null))
+    : raw.replace(/\/$/, "");
+  const NOAPI = API === null;
   async function api(path, opts = {}) {
-    if (!API) throw new Error("offline");
+    if (NOAPI) throw new Error("offline");
     const r = await fetch(API + path, { credentials: "same-origin", ...opts, headers: { "Content-Type": "application/json", ...(opts.headers || {}) } });
     const j = await r.json().catch(() => ({}));
     if (!r.ok && r.status !== 404) throw Object.assign(new Error(j.error || `HTTP ${r.status}`), { status: r.status });
@@ -228,7 +233,7 @@
     $("#skyAim").hidden = true; const el = $("#skyPulse"); el.hidden = false;
     renderPulse();
     if (!preloaded) {
-      if (!API) { status("offline"); return; }
+      if (NOAPI) { status("offline"); return; }
       status("checking");
       try { const r = await api(`/api/pulses/tile/${encodeURIComponent(t.id)}`); if (r.exists) { S.saved = r.pulse; status("exists"); setUrl(r.pulse.id); renderImages(); } else status("new"); }
       catch (e) { status("offline"); }
@@ -366,10 +371,10 @@
 
   // ---------- gallery ----------
   let sort = "recent";
-  async function refreshCount() { if (!API) { $("#skyCount").textContent = ""; return; } try { const r = await api("/api/pulses"); $("#skyCount").textContent = r.total ? r.total : ""; return r; } catch (e) {} }
+  async function refreshCount() { if (NOAPI) { $("#skyCount").textContent = ""; return; } try { const r = await api("/api/pulses"); $("#skyCount").textContent = r.total ? r.total : ""; return r; } catch (e) {} }
   async function openGallery() {
     $("#skyDrawer").hidden = false; const L = $("#sdList");
-    if (!API) { L.innerHTML = `<div class="muted sm pad">The shared gallery lives on galaxypulse.pplx.app.</div>`; return; }
+    if (NOAPI) { L.innerHTML = `<div class="muted sm pad">The shared gallery lives on galaxypulse.pplx.app.</div>`; return; }
     L.innerHTML = `<div class="muted sm pad">Loading…</div>`;
     try {
       const r = await api(`/api/pulses?sort=${sort}`); $("#skyCount").textContent = r.total || "";

@@ -4,3 +4,6 @@ node_modules
 data/
 server/.admin-token
 .env
+.verify/
+prod-desktop.png
+prod-mobile.png
