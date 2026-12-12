@@ -1,5 +1,5 @@
 // GalaxyPulse sky-pulse server: shared pulses, sightings, and an approval queue for user-submitted images.
-// Zero dependencies. Storage is a JSON file (DATA_DIR/pulses.json). Swap for Supabase/Postgres for durable production use.
+// Zero dependencies. Storage is Supabase (tables gp_pulses, gp_pending) when SUPABASE_URL and SUPABASE_ANON_KEY are set, otherwise a JSON file (DATA_DIR/pulses.json).
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -13,14 +13,47 @@ const DB_FILE = path.join(DATA_DIR, "pulses.json");
 const TOKEN_FILE = path.join(HERE, ".admin-token");
 const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || (fs.existsSync(TOKEN_FILE) ? fs.readFileSync(TOKEN_FILE, "utf8") : "")).trim();
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
+// Optional .env (SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_TOKEN) in the project root, never committed.
+try { for (const line of fs.readFileSync(path.join(HERE, "..", ".env"), "utf8").split(/\r?\n/)) { const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/); if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ""); } } catch {}
+const SB_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+const SB_KEY = process.env.SUPABASE_ANON_KEY || "";
+const USE_SB = !!(SB_URL && SB_KEY);
+
 let db = { pulses: {}, pending: [] };
-try { if (fs.existsSync(DB_FILE)) db = JSON.parse(fs.readFileSync(DB_FILE, "utf8")); } catch (e) { console.error("db read failed, starting empty", e.message); }
-db.pulses ||= {}; db.pending ||= [];
+// ---------- storage: Supabase (durable) or local JSON file (fallback) ----------
+async function sb(pathq, opts = {}) {
+  const r = await fetch(`${SB_URL}/rest/v1/${pathq}`, { ...opts, headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal", ...(opts.headers || {}) } });
+  if (!r.ok) throw new Error(`supabase ${r.status} ${(await r.text()).slice(0, 200)}`);
+  return r.status === 204 || opts.method && opts.method !== "GET" ? null : r.json();
+}
+const synced = { p: new Map(), q: new Map() };
+async function loadDb() {
+  if (USE_SB) {
+    const P = await sb("gp_pulses?select=id,data&limit=10000"); const Q = await sb("gp_pending?select=id,data&order=created_at.asc&limit=10000");
+    for (const r of P) { db.pulses[r.id] = r.data; synced.p.set(r.id, JSON.stringify(r.data)); }
+    for (const r of Q) { db.pending.push(r.data); synced.q.set(r.id, JSON.stringify(r.data)); }
+    return;
+  }
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  try { if (fs.existsSync(DB_FILE)) db = JSON.parse(fs.readFileSync(DB_FILE, "utf8")); } catch (e) { console.error("db read failed, starting empty", e.message); }
+  db.pulses ||= {}; db.pending ||= [];
+}
+let flushing = Promise.resolve();
+async function flushSb() {
+  const upP = [], upQ = [], delQ = [];
+  for (const [id, rec] of Object.entries(db.pulses)) { const j = JSON.stringify(rec); if (synced.p.get(id) !== j) upP.push({ id, tile: rec.tile, data: rec, updated_at: new Date().toISOString() }); }
+  const live = new Set();
+  for (const s of db.pending) { live.add(s.id); const j = JSON.stringify(s); if (synced.q.get(s.id) !== j) upQ.push({ id: s.id, pulse: s.pulse, data: s, created_at: s.at }); }
+  for (const id of synced.q.keys()) if (!live.has(id)) delQ.push(id);
+  if (upP.length) { await sb("gp_pulses?on_conflict=id", { method: "POST", body: JSON.stringify(upP) }); for (const r of upP) synced.p.set(r.id, JSON.stringify(r.data)); }
+  if (upQ.length) { await sb("gp_pending?on_conflict=id", { method: "POST", body: JSON.stringify(upQ) }); for (const r of upQ) synced.q.set(r.id, JSON.stringify(r.data)); }
+  if (delQ.length) { await sb(`gp_pending?id=in.(${delQ.map(encodeURIComponent).join(",")})`, { method: "DELETE" }); for (const id of delQ) synced.q.delete(id); }
+}
 let saveTimer = null;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
+    if (USE_SB) { flushing = flushing.then(flushSb).catch((e) => console.error("supabase sync failed", e.message)); return; }
     const tmp = DB_FILE + ".tmp";
     fs.writeFileSync(tmp, JSON.stringify(db));
     fs.renameSync(tmp, DB_FILE);
@@ -86,7 +119,7 @@ async function route(req, res) {
   const who = String(req.headers["x-visitor-id"] || req.socket.remoteAddress || "anon").slice(0, 80);
   if (req.method === "OPTIONS") return send(res, 204, {});
 
-  if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true, pulses: Object.keys(db.pulses).length, pending: db.pending.length, admin: !!ADMIN_TOKEN });
+  if (req.method === "GET" && p === "/api/health") return send(res, 200, { ok: true, storage: USE_SB ? "supabase" : "file", pulses: Object.keys(db.pulses).length, pending: db.pending.length, admin: !!ADMIN_TOKEN });
 
   if (req.method === "GET" && p === "/api/pulses") {
     const sort = u.searchParams.get("sort") === "popular" ? "popular" : "recent";
@@ -157,6 +190,7 @@ async function route(req, res) {
   return send(res, 404, { error: "not found" });
 }
 
+await loadDb();
 http.createServer((req, res) => {
   route(req, res).catch((e) => send(res, e.message === "too large" ? 413 : 400, { error: e.message === "too large" ? "Request too large" : "Bad request" }));
-}).listen(PORT, "0.0.0.0", () => console.log(`GalaxyPulse server on :${PORT} · ${Object.keys(db.pulses).length} pulses · admin ${ADMIN_TOKEN ? "on" : "off"}`));
+}).listen(PORT, "0.0.0.0", () => console.log(`GalaxyPulse server on :${PORT} · ${Object.keys(db.pulses).length} pulses · admin ${ADMIN_TOKEN ? "on" : "off"} · storage ${USE_SB ? "supabase" : "file"}`));

@@ -3,3 +3,4 @@ node_modules
 .DS_Store
 data/
 server/.admin-token
+.env
