@@ -1,5 +1,7 @@
 # EventPulse Cosmos · Roman First Light
 
+**Free and open source (MIT).** Built for schools, astronomy clubs, planetariums and dark-sky groups. Live app: https://roman-cosmos-eventpulse.vercel.app/ (no sign-in). See [docs/EDUCATORS.md](docs/EDUCATORS.md) for classroom use, [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) for telescopes, phones and dark-sky sensors, and [CONTRIBUTING.md](CONTRIBUTING.md) to help build it. NASA does not endorse this project.
+
 An EventPulse-style interactive guide to the seven first images from NASA's Nancy Grace Roman Space Telescope (released Dec 7, 2026), plus 3D views of the Solar System, the Milky Way and a cosmic distance ladder. Same three-panel layout as the ePulse F1 Las Vegas demo: stats and live feed on the left, an interactive map in the center, and an AI guide (Chat, Guide, Talk, Roman) on the right.
 
 ## What's inside
@@ -49,3 +51,6 @@ Optional durable storage: create a Supabase project, run `supabase/migration.sql
 Images and text: NASA / Roman Space Telescope, [first images gallery](https://science.nasa.gov/mission/roman-space-telescope/first-images/) and the [NASA release](https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/). Values marked * (Sun to galactic core about 26,000 ly, LMC about 160,000 ly) and planetary orbital data are general reference values, not from the Roman releases. The 3D galaxy is schematic. Galaxy atlas images and text: [NASA Hubble Messier Catalog](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/) (NASA, ESA, Hubble). Atlas RA/Dec values are general reference coordinates used only for 3D placement; atlas distances are from each NASA Messier page. Galaxy-core pins on atlas images are found automatically from the brightest region and are approximate.
 
 Sky data: [OpenNGC](https://github.com/mattiaverga/OpenNGC) catalog subset (CC-BY-SA-4.0), survey cutouts from the [CDS hips2fits service](https://alasky.cds.unistra.fr/hips-image-services/hips2fits) (DSS2, 2MASS, AllWISE/NASA, GALEX/NASA, AKARI/JAXA, Planck/ESA, Mellinger), and photos from the [NASA Image and Video Library API](https://images-api.nasa.gov). Community images carry their submitter's stated credit and license and appear only after approval.
+
+## License
+Code: MIT (see [LICENSE](LICENSE)). NASA, OpenNGC, survey and community content keep their own terms, listed in LICENSE.
