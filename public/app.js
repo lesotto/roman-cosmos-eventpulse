@@ -179,6 +179,9 @@
   function setMode(m) {
     state.mode = m;
     $("#modeMap").classList.toggle("on", m === "map"); $("#mode3d").classList.toggle("on", m === "3d"); $("#modeSky").classList.toggle("on", m === "sky");
+    $("#modeGallery")?.classList.toggle("on", m === "gallery");
+    if (m === "gallery") { $("#viewer").hidden = true; $("#three").hidden = true; $("#sceneTabs").hidden = true; $(".zoom").hidden = true; $(".credit").hidden = true; $("#poi").hidden = true; $("#mapbar").hidden = true; $("#atlasbar").hidden = true; stopFly(); window.Scene3D?.autopilot?.(false); window.SkyPulse?.hide(); window.Gallery?.show(); return; }
+    window.Gallery?.hide();
     $("#viewer").hidden = m !== "map"; $("#three").hidden = m !== "3d"; $("#sceneTabs").hidden = m !== "3d";
     $(".zoom").hidden = m === "sky"; $(".credit").hidden = m === "sky";
     if (m === "sky") { $("#poi").hidden = true; $("#mapbar").hidden = true; $("#atlasbar").hidden = true; stopFly(); window.Scene3D?.autopilot?.(false); window.SkyPulse?.show(); return; }
@@ -192,6 +195,7 @@
   $("#modeMap").onclick = () => { if (state.obj.kind !== "image") selectObj("milkyway"); else setMode("map"); };
   $("#mode3d").onclick = () => setMode("3d");
   $("#modeSky").onclick = () => setMode("sky");
+  $("#modeGallery").onclick = () => setMode("gallery");
   $$("#sceneTabs button").forEach((b) => b.addEventListener("click", () => { const map = { solar: "solar", galaxy: "galaxy3d", universe: "universe", atlas: "m31" }; markScene(b.dataset.scene); $("#atlasbar").hidden = b.dataset.scene !== "atlas"; $("#poi").hidden = true; window.Scene3D?.show(b.dataset.scene, state.obj.kind === "image" ? state.obj.id : null); const t = byId(map[b.dataset.scene]); if (state.obj.kind !== "image") { state.obj = t; sel.value = t.id; renderSide(); } }));
   window.addEventListener("scene3d:pick", (e) => { const o = byId(e.detail); if (o && o.kind === "image") { selectObj(o.id); } });
   // ---------- 3D galaxy atlas ----------
@@ -368,5 +372,5 @@
   const start = new URLSearchParams(location.search).get("o") || "milkyway";
   selectObj(byId(start) ? start : "milkyway", { silent: true });
   setEngineLabel();
-  window.EPC = { selectObj, state, setMode, ask: (q) => { showTab("chat"); openRight(); send(q); } };
+  window.EPC = { selectObj, state, setMode, openPoi, stopFly, ask: (q) => { showTab("chat"); openRight(); send(q); } };
 })();
