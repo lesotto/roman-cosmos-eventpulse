@@ -40,6 +40,11 @@ Server endpoints: `GET /api/health`, `GET /api/pulses?sort=recent|popular`, `GET
 ## Deploy
 Vercel: framework Other, no build step, `outputDirectory` is `public` (set in vercel.json); `api/chat.js` runs as a serverless function. Shared pulses need durable storage on Vercel (for example Supabase or Vercel KV) because serverless functions have no persistent disk; without it the app runs in offline mode (build and view, no shared gallery). Anywhere else: `node server/server.mjs` and serve `public/`.
 
+## Storage
+Default is local: pulses, sightings and the approval queue live in `data/pulses.json` on the server (gitignored). Republishing or redeploying can lose this file, so back it up if the data matters.
+
+Optional durable storage: create a Supabase project, run `supabase/migration.sql`, then put `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `.env` at the project root (gitignored) or in the host's environment. The server switches to Supabase automatically; `GET /api/health` reports `"storage": "supabase"` or `"file"`. Set `ADMIN_TOKEN` the same way for the reviewer passcode.
+
 ## Sources and credits
 Images and text: NASA / Roman Space Telescope, [first images gallery](https://science.nasa.gov/mission/roman-space-telescope/first-images/) and the [NASA release](https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/). Values marked * (Sun to galactic core about 26,000 ly, LMC about 160,000 ly) and planetary orbital data are general reference values, not from the Roman releases. The 3D galaxy is schematic. Galaxy atlas images and text: [NASA Hubble Messier Catalog](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/) (NASA, ESA, Hubble). Atlas RA/Dec values are general reference coordinates used only for 3D placement; atlas distances are from each NASA Messier page. Galaxy-core pins on atlas images are found automatically from the brightest region and are approximate.
 
